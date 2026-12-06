@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Style Studio Salon</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#b4235a">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--ink:#1b2430;--mut:#6b7686;--ac:#b4235a;--ok:#1b7f4b;--bad:#c0392b;--ln:#dde2e9}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1c222b;--ink:#eef1f5;--mut:#9aa5b4;--ac:#ff6fa5;--ok:#4cc58a;--bad:#ff7b6b;--ln:#2d3541}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:70px}
+header{padding:18px 16px 10px}
+h1{margin:0;font:700 24px/1.1 Georgia,serif}
+header p{margin:4px 0 0;color:var(--mut);font-size:14px}
+main{padding:0 12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--ln)}
+.row:last-child{border:0}
+input,select{width:100%;padding:11px;margin:5px 0;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
+button{padding:11px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;font-size:15px;font-weight:600}
+button.g{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button.s{padding:6px 10px;font-size:13px}
+button.w{width:100%;margin-top:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:14px 4px}
+nav button.on{color:var(--ac);box-shadow:inset 0 3px var(--ac)}
+.sub{display:flex;gap:6px;overflow-x:auto;margin:6px 0}
+.sub button{white-space:nowrap}
+.pill{font-size:12px;padding:2px 8px;border-radius:20px;color:#fff}
+.paid{background:var(--ok)}.unpaid{background:var(--bad)}
+.st{display:flex;gap:8px}.st div{flex:1;text-align:center}.st b{display:block;font-size:19px}.st span{font-size:12px;color:var(--mut)}
+.q{display:flex;align-items:center;gap:8px}.q button{padding:4px 12px}
+.mut{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header><h1 id="nm"></h1><p>Cutting, styling aur beauty services</p></header>
+<main id="v"></main>
+<nav><button data-t="rates">Rates</button><button data-t="book">Book</button><button data-t="owner">Owner</button></nav>
+<script>
+const DEF=[["Haircut (Men)",150],["Haircut (Kids)",100],["Haircut (Women)",300],["Shave",60],["Beard Trim",80],["Head Massage",100],["Hair Wash + Blow Dry",150],["Hair Spa",500],["Hair Colour",600],["Global Colour",1500],["Facial",400],["Clean-up",300],["Threading",40],["Waxing (Full Arms)",250],["Manicure",350],["Pedicure",400]];
+let D;try{D=JSON.parse(localStorage.getItem("salon"))}catch(e){}
+D=D||{name:"Style Studio Salon",phone:"917081306954",pin:"1234",svc:DEF.map((s,i)=>({id:i+1,n:s[0],p:s[1]})),bills:[],books:[]};
+const save=()=>{try{localStorage.setItem("salon",JSON.stringify(D))}catch(e){}};
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ph=p=>{p=String(p).replace(/\D/g,"");return p.length==10?"91"+p:p};
+const wa=(p,t)=>"https://wa.me/"+ph(p)+"?text="+encodeURIComponent(t);
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
+const today=()=>new Date().toISOString().slice(0,10);
+let tab="rates",ot="bill",unlocked=false,cart={};
+$("#nm").textContent=D.name;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
+
+function draw(){
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==tab));
+ ({rates,book,owner})[tab]();
+}
+function rates(){
+ $("#v").innerHTML='<div class="card">'+D.svc.map(s=>`<div class="row"><span>${esc(s.n)}</span><b>${inr(s.p)}</b></div>`).join("")+'</div>';
+}
+function book(){
+ $("#v").innerHTML=`<div class="card"><b>Service book karo</b>
+ <input id="bn" placeholder="Aapka naam"><input id="bp" type="tel" placeholder="Mobile number">
+ <select id="bs">${D.svc.map(s=>`<option>${esc(s.n)} - ${inr(s.p)}</option>`).join("")}</select>
+ <input id="bd" type="date" min="${today()}" value="${today()}"><input id="bt" type="time" value="11:00">
+ <button class="w" id="bgo">WhatsApp par book karo</button></div>`;
+ $("#bgo").onclick=()=>{
+  const n=$("#bn").value.trim(),p=$("#bp").value.trim();
+  if(!n||p.replace(/\D/g,"").length<10){alert("Naam aur 10 digit mobile number daalo");return}
+  const b={id:Date.now(),n,p,s:$("#bs").value,d:$("#bd").value,t:$("#bt").value};
+  D.books.unshift(b);save();
+  window.open(wa(D.phone,`Namaste, main ${n} hoon. Booking: ${b.s}, ${b.d} ko ${b.t} baje. Mobile: ${p}`),"_blank");
+ };
+}
+function owner(){
+ if(!unlocked){
+  $("#v").innerHTML='<div class="card"><b>Owner PIN</b><input id="pin" type="password" inputmode="numeric" placeholder="PIN (shuru me 1234)"><button class="w" id="ul">Kholo</button></div>';
+  $("#ul").onclick=()=>{if($("#pin").value==D.pin){unlocked=true;owner()}else alert("PIN galat hai")};
+  return;
+ }
+ const T={bill:"Bill",hist:"History",bk:"Bookings",set:"Settings"};
+ $("#v").innerHTML='<div class="sub">'+Object.keys(T).map(k=>`<button class="${k==ot?"":"g"} s" data-k="${k}">${T[k]}</button>`).join("")+'<button class="g s" id="lk">Lock</button></div><div id="o"></div>';
+ document.querySelectorAll(".sub [data-k]").forEach(b=>b.onclick=()=>{ot=b.dataset.k;owner()});
+ $("#lk").onclick=()=>{unlocked=false;owner()};
+ ({bill,hist,bk,set})[ot]();
+}
+function bill(){
+ const tot=()=>D.svc.reduce((a,s)=>a+(cart[s.id]||0)*s.p,0);
+ $("#o").innerHTML=`<div class="card">${D.svc.map(s=>`<div class="row"><span>${esc(s.n)}<br><span class="mut">${inr(s.p)}</span></span><span class="q"><button class="s" data-m="${s.id}">-</button><b id="c${s.id}">${cart[s.id]||0}</b><button class="s" data-a="${s.id}">+</button></span></div>`).join("")}</div>
+ <div class="card"><input id="cn" placeholder="Customer ka naam"><input id="cp" type="tel" placeholder="Mobile (optional)"><input id="cd" type="number" placeholder="Discount ₹ (optional)">
+ <select id="cs"><option value="1">Paid</option><option value="0">Unpaid (baaki)</option></select>
+ <h3 id="tt"></h3><button class="w" id="sv">Bill banao</button></div>`;
+ const upd=()=>{const d=+$("#cd").value||0;$("#tt").textContent="Total: "+inr(Math.max(0,tot()-d))};
+ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const i=b.dataset.a;cart[i]=(cart[i]||0)+1;$("#c"+i).textContent=cart[i];upd()});
+ document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const i=b.dataset.m;cart[i]=Math.max(0,(cart[i]||0)-1);$("#c"+i).textContent=cart[i];upd()});
+ $("#cd").oninput=upd;upd();
+ $("#sv").onclick=()=>{
+  const items=D.svc.filter(s=>cart[s.id]).map(s=>({n:s.n,p:s.p,q:cart[s.id]}));
+  if(!items.length){alert("Koi service chuno");return}
+  const d=+$("#cd").value||0,total=Math.max(0,tot()-d);
+  const b={no:D.bills.length+1,date:today(),n:$("#cn").value.trim()||"Walk-in",p:$("#cp").value.trim(),items,disc:d,total,paid:$("#cs").value=="1"};
+  D.bills.unshift(b);save();cart={};
+  const txt=`${D.name}\nBill #${b.no} (${b.date})\n`+items.map(i=>`${i.n} x${i.q} = ${inr(i.p*i.q)}`).join("\n")+(d?`\nDiscount: ${inr(d)}`:"")+`\nTotal: ${inr(total)} (${b.paid?"Paid":"Baaki"})\nDhanyavad!`;
+  showBill(b);
+ };
+}
+function hist(){
+ const m=today().slice(0,7),sum=f=>D.bills.filter(f).reduce((a,b)=>a+b.total,0);
+ $("#o").innerHTML=`<div class="card st"><div><b>${inr(sum(b=>b.paid&&b.date==today()))}</b><span>Aaj</span></div><div><b>${inr(sum(b=>b.paid&&b.date.startsWith(m)))}</b><span>Is mahine</span></div><div><b style="color:var(--bad)">${inr(sum(b=>!b.paid))}</b><span>Baaki</span></div></div>
+ <input id="sq" placeholder="Naam ya number se dhundo"><div id="hl"></div>`;
+ const list=()=>{const q=$("#sq").value.toLowerCase();
+  $("#hl").innerHTML=D.bills.filter(b=>(b.n+b.p).toLowerCase().includes(q)).map(b=>`<div class="card"><div class="row"><b>#${b.no} ${esc(b.n)}</b><span class="pill ${b.paid?"paid":"unpaid"}">${b.paid?"Paid":"Baaki"}</span></div><div class="mut">${b.date} · ${esc(b.p)}<br>${b.items.map(i=>esc(i.n)+" x"+i.q).join(", ")}</div><div class="row"><b>${inr(b.total)}</b><span><button class="s g" data-i="${b.no}">Photo</button> ${b.paid?"":`<button class="s" data-p="${b.no}">Paid karo</button> `}${!b.paid&&b.p?`<button class="s g" data-r="${b.no}">Yaad dilao</button>`:""}</span></div></div>`).join("")||'<p class="mut">Abhi koi bill nahi hai.</p>';
+  document.querySelectorAll("[data-i]").forEach(x=>x.onclick=()=>showBill(D.bills.find(b=>b.no==x.dataset.i)));
+  document.querySelectorAll("[data-p]").forEach(x=>x.onclick=()=>{D.bills.find(b=>b.no==x.dataset.p).paid=true;save();hist()});
+  document.querySelectorAll("[data-r]").forEach(x=>x.onclick=()=>{const b=D.bills.find(b=>b.no==x.dataset.r);window.open(wa(b.p,`Namaste ${b.n}, ${D.name} me aapka ${inr(b.total)} baaki hai. Kripya jald de dein. Dhanyavad!`),"_blank")});
+ };
+ $("#sq").oninput=list;list();
+}
+function bk(){
+ $("#o").innerHTML=D.books.map(b=>`<div class="card"><b>${esc(b.n)}</b> · ${esc(b.p)}<div class="mut">${esc(b.s)}<br>${b.d} ${b.t}</div><button class="s w" data-c="${b.id}">Customer ko confirm bhejo</button></div>`).join("")||'<p class="mut">Abhi koi booking nahi hai.</p>';
+ document.querySelectorAll("[data-c]").forEach(x=>x.onclick=()=>{const b=D.books.find(b=>b.id==x.dataset.c);window.open(wa(b.p,`Namaste ${b.n}, ${D.name} me aapki booking confirm hai: ${b.s}, ${b.d} ko ${b.t} baje. Aapka intezar rahega!`),"_blank")});
+}
+function set(){
+ $("#o").innerHTML=`<div class="card"><b>Salon ka naam</b><input id="sn" value="${esc(D.name)}"><b>WhatsApp number</b><input id="sp" value="${esc(D.phone)}"><b>Naya PIN</b><input id="spn" inputmode="numeric" placeholder="Khali chhodo to PIN nahi badlega"><button class="w" id="ss">Save</button></div>
+ <div class="card"><b>Services aur rate</b>${D.svc.map(s=>`<div class="row"><input data-n="${s.id}" value="${esc(s.n)}"><input data-r="${s.id}" type="number" value="${s.p}" style="width:90px"><button class="s" data-x="${s.id}">X</button></div>`).join("")}<button class="g w" id="ad">+ Nayi service</button><button class="w" id="sr">Rates save karo</button></div>
+ <div class="card"><b>Backup</b><button class="w" id="ex">Backup file download</button><input type="file" id="im" accept=".json"></div>`;
+ $("#ss").onclick=()=>{D.name=$("#sn").value||D.name;D.phone=ph($("#sp").value);if($("#spn").value)D.pin=$("#spn").value;save();$("#nm").textContent=D.name;alert("Save ho gaya")};
+ const rd=()=>{document.querySelectorAll("[data-n]").forEach(i=>D.svc.find(s=>s.id==i.dataset.n).n=i.value);document.querySelectorAll("[data-r]").forEach(i=>D.svc.find(s=>s.id==i.dataset.r).p=+i.value||0)};
+ $("#sr").onclick=()=>{rd();save();alert("Rates save ho gaye")};
+ $("#ad").onclick=()=>{rd();D.svc.push({id:Date.now(),n:"Nayi service",p:100});save();set()};
+ document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{if(confirm("Delete karna hai?")){rd();D.svc=D.svc.filter(s=>s.id!=b.dataset.x);save();set()}});
+ $("#ex").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="salon-backup-"+today()+".json";a.click()};
+ $("#im").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);save();alert("Backup wapas aa gaya");location.reload()}catch(x){alert("File sahi nahi hai")}};r.readAsText(f)};
+}
+function mk(b){
+ const W=600,H=300+b.items.length*34+(b.disc?34:0)+170,c=document.createElement("canvas");
+ c.width=W;c.height=H;const x=c.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,W,H);
+ x.strokeStyle="#b4235a";x.lineWidth=4;x.strokeRect(10,10,W-20,H-20);
+ x.textAlign="center";x.fillStyle="#b4235a";x.font="bold 30px Georgia,serif";x.fillText(D.name,W/2,62);
+ x.fillStyle="#555";x.font="16px sans-serif";x.fillText("Mob: "+D.phone.slice(-10),W/2,88);
+ x.fillStyle="#1b2430";x.font="bold 20px sans-serif";x.fillText("BILL / CASH MEMO",W/2,128);
+ x.font="16px sans-serif";x.textAlign="left";x.fillText("Bill No: "+b.no,30,166);
+ x.textAlign="right";x.fillText("Date: "+b.date,W-30,166);
+ x.textAlign="left";x.fillText("Customer: "+b.n+(b.p?" ("+b.p+")":""),30,194);
+ const ln=y=>{x.beginPath();x.moveTo(30,y);x.lineTo(W-30,y);x.strokeStyle="#999";x.lineWidth=1;x.setLineDash([5,4]);x.stroke();x.setLineDash([])};
+ ln(212);x.font="bold 16px sans-serif";
+ x.textAlign="left";x.fillText("Item",30,240);x.textAlign="right";x.fillText("Qty",370,240);x.fillText("Rate",470,240);x.fillText("Amount",W-30,240);
+ ln(254);x.font="16px sans-serif";let y=286;
+ b.items.forEach(i=>{x.textAlign="left";x.fillText(i.n,30,y);x.textAlign="right";x.fillText(i.q,370,y);x.fillText(i.p,470,y);x.fillText(i.p*i.q,W-30,y);y+=34});
+ ln(y-12);y+=16;
+ if(b.disc){x.textAlign="left";x.fillText("Discount",30,y);x.textAlign="right";x.fillText("- "+b.disc,W-30,y);y+=34}
+ x.font="bold 24px sans-serif";x.textAlign="left";x.fillText("TOTAL",30,y+8);x.textAlign="right";x.fillText("Rs. "+b.total,W-30,y+8);
+ const col=b.paid?"#1b7f4b":"#c0392b";
+ x.save();x.translate(120,H-80);x.rotate(-0.2);x.strokeStyle=col;x.fillStyle=col;x.lineWidth=4;x.strokeRect(-75,-36,150,54);
+ x.textAlign="center";x.font="bold 34px sans-serif";x.fillText(b.paid?"PAID":"BAAKI",0,2);x.restore();
+ x.textAlign="center";x.fillStyle="#555";x.font="16px sans-serif";x.fillText("Dhanyavad! Phir padhariye",W/2+90,H-40);
+ return c;
+}
+function showBill(b){
+ const c=mk(b),url=c.toDataURL("image/png"),nm="bill-"+b.no+".png";
+ $("#o").innerHTML=`<div class="card"><img src="${url}" style="width:100%;border-radius:8px"><button class="w" id="sh">Bill photo bhejo (WhatsApp)</button><button class="g w" id="dl">Photo download karo</button><button class="g w" id="nb">Naya bill</button></div>`;
+ const dl=()=>{const a=document.createElement("a");a.href=url;a.download=nm;a.click()};
+ $("#dl").onclick=dl;$("#nb").onclick=()=>{cart={};bill()};
+ $("#sh").onclick=()=>c.toBlob(async bl=>{
+  const f=new File([bl],nm,{type:"image/png"});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Bill #"+b.no});return}}catch(e){if(e.name=="AbortError")return}
+  dl();alert("Photo download ho gayi. Ab WhatsApp me attach karke bhejo.");
+ });
+}
+draw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
